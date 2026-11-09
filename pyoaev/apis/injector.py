@@ -30,5 +30,6 @@ class InjectorManager(GetMixin, ListMixin, CreateMixin, UpdateMixin, RESTManager
             # fails the injects a previous process received and lost when
             # this changes (the injector restarted).
             "injector_started_at",
+            "injector_commit",
         ),
     )
