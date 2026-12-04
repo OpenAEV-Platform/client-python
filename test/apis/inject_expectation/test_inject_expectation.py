@@ -370,5 +370,103 @@ class TestLoggingExpectationModelsForSource(TestCase):
         self.assertEqual([], models)
 
 
+def make_put_response(status_code=200, content=b"", payload=None):
+    class PutResponse:
+        def __init__(self):
+            self.status_code = status_code
+            self.history = None
+            self.content = content
+            self.headers = {"Content-Type": "application/json"} if content else {}
+
+        def json(self):
+            if payload is None:
+                raise ValueError("Expecting value: line 1 column 1 (char 0)")
+            return payload
+
+    return PutResponse()
+
+
+class TestEmptyPutResponse(TestCase):
+    @mock.patch("requests.Session.request")
+    def test_bulk_update_empty_2xx_body_is_success(self, mock_request):
+        api_client = OpenAEV("url", "token")
+        for status_code in (200, 204):
+            with self.subTest(status_code=status_code):
+                mock_request.return_value = make_put_response(status_code)
+
+                api_client.inject_expectation.bulk_update(
+                    {
+                        "exp-1": {
+                            "collector_id": "c-1",
+                            "result": "Detected",
+                            "is_success": True,
+                        }
+                    }
+                )
+
+                _, kwargs = mock_request.call_args
+                self.assertEqual(kwargs["method"], "put")
+                self.assertEqual(kwargs["url"], "url/api/injects/expectations/bulk")
+
+    @mock.patch("requests.Session.request")
+    def test_http_put_empty_2xx_body_returns_empty_dict(self, mock_request):
+        api_client = OpenAEV("url", "token")
+        for status_code in (200, 204):
+            with self.subTest(status_code=status_code):
+                mock_request.return_value = make_put_response(status_code)
+
+                result = api_client.http_put(
+                    "/injects/expectations/bulk", post_data={"inputs": {}}
+                )
+
+                self.assertEqual({}, result)
+
+    @mock.patch("requests.Session.request")
+    def test_http_put_raw_empty_2xx_body_returns_empty_dict(self, mock_request):
+        mock_request.return_value = make_put_response(200)
+        api_client = OpenAEV("url", "token")
+
+        result = api_client.http_put(
+            "/injects/expectations/bulk", post_data=b'{"inputs": {}}', raw=True
+        )
+
+        self.assertEqual({}, result)
+
+    @mock.patch("requests.Session.request")
+    def test_update_empty_2xx_body_returns_empty_dict(self, mock_request):
+        mock_request.return_value = make_put_response(200)
+        api_client = OpenAEV("url", "token")
+
+        result = api_client.inject_expectation.update(
+            "exp-1", {"collector_id": "c-1", "result": "Detected", "is_success": True}
+        )
+
+        self.assertEqual({}, result)
+        _, kwargs = mock_request.call_args
+        self.assertEqual(kwargs["url"], "url/api/injects/expectations/exp-1")
+
+    @mock.patch("requests.Session.request")
+    def test_update_json_body_is_still_parsed(self, mock_request):
+        payload = {"inject_expectation_id": "exp-1", "inject_expectation_score": 100}
+        mock_request.return_value = make_put_response(
+            200, content=b'{"inject_expectation_id": "exp-1"}', payload=payload
+        )
+        api_client = OpenAEV("url", "token")
+
+        result = api_client.inject_expectation.update(
+            "exp-1", {"collector_id": "c-1", "result": "Detected", "is_success": True}
+        )
+
+        self.assertEqual(payload, result)
+
+    @mock.patch("requests.Session.request")
+    def test_non_json_non_empty_body_still_raises(self, mock_request):
+        mock_request.return_value = make_put_response(200, content=b"<html>")
+        api_client = OpenAEV("url", "token")
+
+        with self.assertRaises(OpenAEVParsingError):
+            api_client.inject_expectation.bulk_update({"exp-1": {}})
+
+
 if __name__ == "__main__":
     main()
