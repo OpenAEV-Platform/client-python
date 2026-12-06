@@ -64,6 +64,9 @@ class ContractOutputType(str, Enum):
     Delegation: str = "delegation"
     Sid: str = "sid"
     Vulnerability: str = "vulnerability"
+    # A weakness that is not a CVE (weak certificate, weak configuration):
+    # name and severity required, details and host optional.
+    Weakness: str = "weakness"
     AccountWithPasswordNotRequired: str = "account_with_password_not_required"
     ExpectationSignature: str = "expectation_signature"
     AsreproastableAccount: str = "asreproastable_account"
@@ -115,6 +118,7 @@ class PrimitiveType(str, Enum):
     Value: str = "value"
     VulnerabilityName: str = "vulnerability_name"
     VulnerabilityStatus: str = "vulnerability_status"
+    WeaknessName: str = "weakness_name"
 
 
 class ExpectationType(str, Enum):
