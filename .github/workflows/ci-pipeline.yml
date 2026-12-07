@@ -92,6 +92,48 @@ jobs:
           retention-days: 14
 
   # ──────────────────────────────────────────────────────────────────
+  # Coverage
+  # ──────────────────────────────────────────────────────────────────
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Repository
+        uses: $/.github/actions/checkout
+
+      - name: Setup Python Environment
+        uses: $/.github/actions/setup-python
+
+      - name: Install Coverage
+        run: python -m pip install coverage
+
+      - name: Run Tests with Coverage
+        run: python -m coverage run -m pytest --junitxml=junit.xml
+
+      - name: Print Coverage Summary
+        run: python -m coverage report -m --fail-under=80
+
+      - name: Generate Coverage XML
+        run: python -m coverage xml -o coverage.xml
+
+      - name: Upload Coverage to Codecov
+        if: ${{ !cancelled() && hashFiles('coverage.xml') != '' }}
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
+          verbose: true
+
+      - name: Upload Test Results to Codecov
+        if: ${{ !cancelled() && hashFiles('junit.xml') != '' }}
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          report_type: test_results
+
+  # ──────────────────────────────────────────────────────────────────
   # Pipeline Gate
   # Required branch-protection check: "Pipeline Gate"
   # Fails if any mandatory upstream job did not succeed.
@@ -102,6 +144,7 @@ jobs:
       - lint-format
       - tests
       - build
+      - coverage
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
