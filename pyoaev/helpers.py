@@ -400,6 +400,10 @@ class OpenAEVDetectionHelper:
 
         # Matching logics
         signatures_number = len(relevant_signatures)
+        # Fail fast if no relevant signatures
+        if signatures_number == 0:
+            return False
+
         matching_number = 0
         for signature in relevant_signatures:
             alert_data_for_signature = alert_data[signature["type"]]

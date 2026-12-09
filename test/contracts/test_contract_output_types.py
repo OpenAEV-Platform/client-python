@@ -1,6 +1,8 @@
+import json
 import unittest
 
-from pyoaev.contracts.contract_config import ContractOutputType
+from pyoaev import utils
+from pyoaev.contracts.contract_config import ContractOutputElement, ContractOutputType
 
 
 class ContractOutputTypeTest(unittest.TestCase):
@@ -16,6 +18,25 @@ class ContractOutputTypeTest(unittest.TestCase):
         # exactly "action_output".
         self.assertEqual(ContractOutputType.ActionOutput.value, "action_output")
         self.assertEqual(ContractOutputType.ActionOutput, "action_output")
+
+    def test_weakness_wire_label(self):
+        # Shared with io.openaev.database.model.ContractOutputType.Weakness; the
+        # platform stores it in finding_type, so it must stay exactly "weakness".
+        self.assertEqual(ContractOutputType.Weakness.value, "weakness")
+        self.assertEqual(ContractOutputType.Weakness, "weakness")
+
+    def test_contract_declaring_a_weakness_output(self):
+        element = ContractOutputElement(
+            type=ContractOutputType.Weakness,
+            field="weaknesses",
+            labels=["tls"],
+            isFindingCompatible=True,
+            isMultiple=True,
+        )
+        data = json.loads(json.dumps(element, cls=utils.EnhancedJSONEncoder))
+        self.assertEqual("weakness", data["type"])
+        self.assertEqual("weaknesses", data["field"])
+        self.assertTrue(data["isFindingCompatible"])
 
 
 if __name__ == "__main__":

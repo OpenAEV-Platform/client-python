@@ -68,6 +68,7 @@ class PrimitiveTypeTest(unittest.TestCase):
             "value",
             "vulnerability_name",
             "vulnerability_status",
+            "weakness_name",
         }
         actual_labels = {member.value for member in PrimitiveType}
         self.assertEqual(actual_labels, expected_labels)

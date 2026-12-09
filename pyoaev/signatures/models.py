@@ -109,7 +109,6 @@ class SignatureTarget(BaseModel):
 
     agent: str | None = None
     asset: str | None = None
-    asset_group: str | None = None
 
 
 class TargetSignatures(BaseModel):
@@ -186,7 +185,7 @@ class ExecutionDetails(BaseModel):
     @property
     def execution_message(self) -> str:
         action = self.execution_action.value if self.execution_action else "unknown"
-        status = self.execution_action.value if self.execution_action else "unknown"
+        status = self.execution_status.value if self.execution_status else "unknown"
         return f"Current action: {action} - Current status: {status}"
 
     @computed_field
