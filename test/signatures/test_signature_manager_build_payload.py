@@ -267,6 +267,58 @@ class TestBuildPayloadLoggingExpectation(unittest.TestCase):
         self.assertEqual("nmap", _values(payload, group_index=1)["process_name"])
 
 
+class TestBuildPayloadTargetsMeta(unittest.TestCase):
+    """Regression for client-python#366: a dict targets_meta is broadcast to every
+    execution signature, so it must be read the same way as an object."""
+
+    def test_dict_targets_meta_is_the_target_of_every_signature(self):
+        targets_meta = {
+            "agent_id": "agent-1",
+            "asset_id": None,
+            "asset_group_id": None,
+        }
+
+        payload = SignatureManager.build_payload(
+            [
+                _network_signature(target_ipv4="192.0.2.11"),
+                _network_signature(target_hostname="web.example.com"),
+            ],
+            targets_meta,
+            ["DETECTION"],
+        )
+
+        self.assertEqual(
+            [{"agent": "agent-1", "asset": None}] * 2,
+            [target["signature_target"] for target in payload["targets"]],
+        )
+
+    def test_object_targets_meta_is_read_by_attribute(self):
+        payload = SignatureManager.build_payload(
+            _network_signature(target_ipv4="192.0.2.11"), [TARGET], ["DETECTION"]
+        )
+
+        self.assertEqual(
+            {"agent": "agent-1", "asset": "asset-1"},
+            payload["targets"][0]["signature_target"],
+        )
+
+    def test_dict_targets_meta_without_identity_keys_raises(self):
+        # A dict missing agent_id/asset_id must fail like the object path does,
+        # not be sent as a targetless payload.
+        for targets_meta in (
+            {"agent": "agent-1", "asset": "asset-1"},
+            {"agent_id": "agent-1"},
+            {"asset_id": "asset-1"},
+        ):
+            with self.subTest(targets_meta=targets_meta):
+                with self.assertRaises(KeyError):
+                    SignatureManager.build_payload(
+                        _network_signature(target_ipv4="192.0.2.11"),
+                        targets_meta,
+                        ["DETECTION"],
+                    )
+
+
 class TestExtraSignatureDataGetExtra(unittest.TestCase):
     def test_logging_without_extras_is_empty(self):
         extra = ExtraSignatureData(detection={"process_name": "nmap"})

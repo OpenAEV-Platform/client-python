@@ -177,7 +177,7 @@ class SignatureManager:
 
         Args:
             execution_signatures: A single post-execution ExecutionSignature or a list (multi-targets).
-            targets_meta: Target metadata dict(s) with keys like agent, asset.
+            targets_meta: Target metadata dict(s) or objects with ``agent_id`` and ``asset_id``.
             expectation_types: The 1+ expectation type labels (e.g. ['DETECTION', 'PREVENTION']).
             extra_signatures: Optional mapping of expectation types to additional signature fields that will be merged
             into the base post_signatures.
@@ -216,11 +216,12 @@ class SignatureManager:
                         values=values,
                     )
                 )
+            agent_id, asset_id = SignatureManager._target_identity(target)
             targets.append(
                 TargetSignatures(
                     signature_target=SignatureTarget(
-                        agent=target.agent_id,
-                        asset=target.asset_id,
+                        agent=agent_id,
+                        asset=asset_id,
                     ),
                     signature_values=signature_values,
                 )
@@ -233,6 +234,19 @@ class SignatureManager:
                 ", ".join(sorted(skipped)),
             )
         return SignaturePayload(targets=targets).model_dump()
+
+    @staticmethod
+    def _target_identity(target: Any) -> tuple[Any, Any]:
+        """Read the target identity from a metadata dict or an object.
+
+        A dict is the documented broadcast form of ``targets_meta`` and must carry
+        ``agent_id`` and ``asset_id``; an object is what injectors get from
+        ``msg_data.targets_meta`` entries. A dict without those keys raises
+        ``KeyError`` instead of sending a targetless payload.
+        """
+        if isinstance(target, dict):
+            return target["agent_id"], target["asset_id"]
+        return target.agent_id, target.asset_id
 
     @staticmethod
     def _canonical_signatures(
