@@ -1,4 +1,5 @@
 import base64
+import datetime
 import json
 import os
 import os.path
@@ -342,6 +343,12 @@ class OpenAEVInjectorHelper:
             ),
             # Publisher/author of the injector's contracts (source-declared).
             "injector_author": config.get_conf("injector_author", default=None),
+            # Start of this process, sent with the registration and every ping:
+            # a newer value tells the platform the injector restarted, so the
+            # injects the previous process was executing are failed at once.
+            "injector_started_at": datetime.datetime.now(
+                datetime.timezone.utc
+            ).isoformat(),
         }
 
         self.logger_class = utils.logger(

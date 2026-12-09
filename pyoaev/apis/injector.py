@@ -26,5 +26,9 @@ class InjectorManager(GetMixin, ListMixin, CreateMixin, UpdateMixin, RESTManager
             # connector source code (not user config). The platform attributes
             # every contract of this injector to an organization of this name.
             "injector_author",
+            # Start time of the injector process (ISO 8601). The platform
+            # fails the injects a previous process received and lost when
+            # this changes (the injector restarted).
+            "injector_started_at",
         ),
     )
