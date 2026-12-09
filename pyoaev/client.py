@@ -398,6 +398,25 @@ class OpenAEV:
             ) from e
         return result
 
+    @staticmethod
+    def _parse_json_body(result: requests.Response) -> Dict[str, Any]:
+        """Parse the JSON body of a successful response.
+
+        Void endpoints answer 2xx with an empty body: that is a success, not a
+        parsing error, so it returns an empty dict.
+        """
+        if not (result.content or b"").strip():
+            return {}
+        try:
+            json_result = result.json()
+            if TYPE_CHECKING:
+                assert isinstance(json_result, dict)
+            return json_result
+        except Exception as e:
+            raise exceptions.OpenAEVParsingError(
+                error_message="Failed to parse the server message"
+            ) from e
+
     def http_put(
         self,
         path: str,
@@ -418,18 +437,7 @@ class OpenAEV:
             raw=raw,
             **kwargs,
         )
-        if not result.content:
-            # void endpoints answer 2xx with an empty body
-            return {}
-        try:
-            json_result = result.json()
-            if TYPE_CHECKING:
-                assert isinstance(json_result, dict)
-            return json_result
-        except Exception as e:
-            raise exceptions.OpenAEVParsingError(
-                error_message="Failed to parse the server message"
-            ) from e
+        return self._parse_json_body(result)
 
     def http_patch(
         self,
@@ -451,15 +459,7 @@ class OpenAEV:
             raw=raw,
             **kwargs,
         )
-        try:
-            json_result = result.json()
-            if TYPE_CHECKING:
-                assert isinstance(json_result, dict)
-            return json_result
-        except Exception as e:
-            raise exceptions.OpenAEVParsingError(
-                error_message="Failed to parse the server message"
-            ) from e
+        return self._parse_json_body(result)
 
     def http_delete(self, path: str, **kwargs: Any) -> requests.Response:
         return self.http_request("delete", path, **kwargs)
