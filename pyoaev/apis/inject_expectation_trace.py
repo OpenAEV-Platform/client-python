@@ -39,6 +39,10 @@ class InjectExpectationTraceManager(CreateMixin, RESTManager):
             # Signal that matched, for a LOGGING expectation: a TraceMatchType.
             # Left out for the other types.
             "inject_expectation_trace_match_type",
+            # Details about the event or alert behind the trace, as a dict:
+            # "event_id" and "host" are read by the platform. Left out when
+            # the collector has none.
+            "inject_expectation_trace_metadata",
         ),
     )
 
