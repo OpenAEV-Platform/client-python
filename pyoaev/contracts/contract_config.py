@@ -380,7 +380,7 @@ class ContractAttachment(ContractCardinalityElement):
 class ContractReferencedCredential(ContractCardinalityElement):
     key: str = field(default=ContractFieldKey.CredentialReference.value, init=False)
     label: str = "Select a credential reference"
-    mandatory: bool = False
+    mandatory: bool = True
     credential_reference_type: Optional[CredentialType] = None
     cardinality: str = ContractCardinality.Multiple
 
