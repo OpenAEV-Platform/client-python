@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-__version__ = "3.261215.0"
+__version__ = "3.261216.0"
 
 from pyoaev._version import (  # noqa: F401
     __author__,
