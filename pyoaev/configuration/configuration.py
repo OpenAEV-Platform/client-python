@@ -126,11 +126,10 @@ class Configuration:
             for key, value in config_hints.items()
         }
 
-        file_contents = (
-            yaml.load(open(config_file_path), Loader=yaml.FullLoader)
-            if os.path.isfile(config_file_path)
-            else {}
-        )
+        file_contents = {}
+        if os.path.isfile(config_file_path):
+            with open(config_file_path) as config_file:
+                file_contents = yaml.safe_load(config_file)
 
         self.__config_values = (config_values or {}) | file_contents
 

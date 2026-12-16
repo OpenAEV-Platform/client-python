@@ -1,7 +1,9 @@
 import os
+import tempfile
 import unittest
 from unittest.mock import patch
 
+import yaml
 from pydantic_settings import BaseSettings
 
 from pyoaev.configuration import Configuration
@@ -256,6 +258,39 @@ class TestConfiguration(unittest.TestCase):
         value = config_obj.get("bool_config_with_default")
 
         self.assertEqual(value, True)
+
+    def test_when_config_file_has_plain_yaml_return_file_value(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            config_file = os.path.join(tmp_dir, "config.yml")
+            with open(config_file, "w") as f:
+                f.write(
+                    "pyoaev_test_configuration:\n"
+                    "  string_config_no_default: from file\n"
+                    "  int_config_no_default: 42\n"
+                )
+
+            config_obj = Configuration(
+                config_hints=TEST_CONFIG_HINTS,
+                config_file_path=config_file,
+            )
+
+            self.assertEqual(config_obj.get("string_config_no_default"), "from file")
+            self.assertEqual(config_obj.get("int_config_no_default"), 42)
+
+    def test_when_config_file_has_python_specific_tag_raise_yaml_error(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            config_file = os.path.join(tmp_dir, "config.yml")
+            with open(config_file, "w") as f:
+                f.write(
+                    "pyoaev_test_configuration:\n"
+                    "  string_config_no_default: !!python/tuple [a, b]\n"
+                )
+
+            with self.assertRaises(yaml.YAMLError):
+                Configuration(
+                    config_hints=TEST_CONFIG_HINTS,
+                    config_file_path=config_file,
+                )
 
     def test_configuration_schema_generation(self):
         config_obj = Configuration(
