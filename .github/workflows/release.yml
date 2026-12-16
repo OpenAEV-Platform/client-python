@@ -49,4 +49,9 @@ jobs:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
       - name: execute py script # run file
         run: |
-          python scripts/release.py ${{ inputs.branch_client_python }} ${{ inputs.previous_version }} ${{ inputs.new_version }} ${{ secrets.RELEASE_TOKEN }}
+          python scripts/release.py "${BRANCH_CLIENT_PYTHON}" "${PREVIOUS_VERSION}" "${NEW_VERSION}" "${RELEASE_TOKEN}"
+        env:
+          BRANCH_CLIENT_PYTHON: ${{ inputs.branch_client_python }}
+          PREVIOUS_VERSION: ${{ inputs.previous_version }}
+          NEW_VERSION: ${{ inputs.new_version }}
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
