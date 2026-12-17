@@ -1,4 +1,4 @@
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Union
 
 import requests
 
@@ -72,3 +72,27 @@ class InjectManager(RESTManager):
                 error_code, reference=attachment_id, response_code=response_code
             )
         return result
+
+    @exc.on_http_error(exc.OpenAEVGetError)
+    def resolve_attachment_document(
+        self, inject_id: str, attachment_id: str, authorisation: str, **kwargs: Any
+    ) -> Union[Dict[str, Any], requests.Response]:
+        """Download a document of the inject being executed, with the
+        authorisation code received with the job.
+
+        The route only exists under the tenant: the tenant id comes from the
+        openaev_tenant_id setting.
+        """
+        if not self.openaev.tenant_id:
+            raise exc.ConfigurationError(
+                "openaev_tenant_id must be set to download an inject document"
+            )
+        if not authorisation or not authorisation.strip():
+            # The platform would refuse it: no request is sent.
+            raise exc.OpenAEVGetError(
+                "No authorisation code: the inject document cannot be downloaded"
+            )
+        # The client adds the /api/tenants/{tenant_id} prefix.
+        path = f"{self.path}/{inject_id}/attachment/document"
+        data = {"attachment_id": attachment_id, "authorisation": authorisation}
+        return self.openaev.http_post(path, post_data=data, **kwargs)
