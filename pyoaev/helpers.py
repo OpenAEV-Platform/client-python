@@ -349,6 +349,8 @@ class OpenAEVInjectorHelper:
             "injector_started_at": datetime.datetime.now(
                 datetime.timezone.utc
             ).isoformat(),
+            # Set by the image build
+            "injector_commit": os.environ.get("INJECTOR_COMMIT") or None,
         }
 
         self.logger_class = utils.logger(
