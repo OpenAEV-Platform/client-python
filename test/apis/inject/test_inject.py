@@ -216,6 +216,7 @@ class TestResolveAttachmentSecret(TestCase):
 DOCUMENT_ID = "document-id"
 OTHER_TENANT_ID = UUID("8a4b6c1e-0002-4078-b0e2-ef74274022c3")
 FILE_CONTENT = b"\x00binary file content"
+JSON_FILE_CONTENT = b'{"key": "value"}'
 
 
 def build_file_response(status_code: int = 200) -> requests.Response:
@@ -252,6 +253,22 @@ class TestResolveAttachmentDocument(TestCase):
         )
         self.assertEqual(
             call["json"],
+            {"attachment_id": DOCUMENT_ID, "authorisation": AUTHORISATION},
+        )
+
+    def test_json_document_returns_the_raw_file(self):
+        response = requests.Response()
+        response.status_code = 200
+        response._content = JSON_FILE_CONTENT
+        response.headers["Content-Type"] = "application/json"
+
+        mock_request, result = self._resolve(response)
+
+        self.assertIsInstance(result, requests.Response)
+        self.assertEqual(result.content, JSON_FILE_CONTENT)
+        # The authorisation payload is still sent as JSON.
+        self.assertEqual(
+            mock_request.call_args.kwargs["json"],
             {"attachment_id": DOCUMENT_ID, "authorisation": AUTHORISATION},
         )
 

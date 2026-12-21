@@ -1,4 +1,4 @@
-from typing import Any, Dict, Optional, Union
+from typing import Any, Dict, Optional
 
 import requests
 
@@ -76,7 +76,7 @@ class InjectManager(RESTManager):
     @exc.on_http_error(exc.OpenAEVGetError)
     def resolve_attachment_document(
         self, inject_id: str, attachment_id: str, authorisation: str, **kwargs: Any
-    ) -> Union[Dict[str, Any], requests.Response]:
+    ) -> requests.Response:
         """Download a document of the inject being executed, with the
         authorisation code received with the job.
 
@@ -95,4 +95,6 @@ class InjectManager(RESTManager):
         # The client adds the /api/tenants/{tenant_id} prefix.
         path = f"{self.path}/{inject_id}/attachment/document"
         data = {"attachment_id": attachment_id, "authorisation": authorisation}
-        return self.openaev.http_post(path, post_data=data, **kwargs)
+        # http_request, not http_post: a document served as application/json
+        # must come back as the raw file, not as parsed JSON.
+        return self.openaev.http_request("post", path, post_data=data, **kwargs)
