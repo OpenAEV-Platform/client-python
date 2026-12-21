@@ -7,6 +7,7 @@ from uuid import UUID
 import requests
 
 from pyoaev import OpenAEV
+from pyoaev import exceptions as exc
 from pyoaev.credential.errors import CredentialErrorCode, CredentialResolutionError
 
 INJECT_ID = "inject-id"
@@ -210,6 +211,95 @@ class TestResolveAttachmentSecret(TestCase):
             message = record.getMessage()
             self.assertNotIn(SECRET_VALUE, message)
             self.assertNotIn(AUTHORISATION, message)
+
+
+DOCUMENT_ID = "document-id"
+OTHER_TENANT_ID = UUID("8a4b6c1e-0002-4078-b0e2-ef74274022c3")
+FILE_CONTENT = b"\x00binary file content"
+JSON_FILE_CONTENT = b'{"key": "value"}'
+
+
+def build_file_response(status_code: int = 200) -> requests.Response:
+    response = requests.Response()
+    response.status_code = status_code
+    response._content = FILE_CONTENT
+    response.headers["Content-Type"] = "application/octet-stream"
+    return response
+
+
+class TestResolveAttachmentDocument(TestCase):
+    def _resolve(self, response, tenant_id=TENANT_ID):
+        api_client = OpenAEV("http://url", "token", tenant_id=tenant_id)
+        with mock.patch(
+            "requests.Session.request", return_value=response
+        ) as mock_request:
+            result = api_client.inject.resolve_attachment_document(
+                INJECT_ID, DOCUMENT_ID, AUTHORISATION
+            )
+        return mock_request, result
+
+    def test_success_returns_the_file(self):
+        mock_request, result = self._resolve(
+            build_file_response(), tenant_id=OTHER_TENANT_ID
+        )
+
+        self.assertEqual(result.content, FILE_CONTENT)
+        call = mock_request.call_args.kwargs
+        self.assertEqual(call["method"], "post")
+        self.assertEqual(
+            call["url"],
+            f"http://url/api/tenants/{OTHER_TENANT_ID}/injects/{INJECT_ID}"
+            "/attachment/document",
+        )
+        self.assertEqual(
+            call["json"],
+            {"attachment_id": DOCUMENT_ID, "authorisation": AUTHORISATION},
+        )
+
+    def test_json_document_returns_the_raw_file(self):
+        response = requests.Response()
+        response.status_code = 200
+        response._content = JSON_FILE_CONTENT
+        response.headers["Content-Type"] = "application/json"
+
+        mock_request, result = self._resolve(response)
+
+        self.assertIsInstance(result, requests.Response)
+        self.assertEqual(result.content, JSON_FILE_CONTENT)
+        # The authorisation payload is still sent as JSON.
+        self.assertEqual(
+            mock_request.call_args.kwargs["json"],
+            {"attachment_id": DOCUMENT_ID, "authorisation": AUTHORISATION},
+        )
+
+    def test_without_tenant_raises_configuration_error(self):
+        api_client = OpenAEV("http://url", "token")
+        with mock.patch("requests.Session.request") as mock_request:
+            with self.assertRaises(exc.ConfigurationError):
+                api_client.inject.resolve_attachment_document(
+                    INJECT_ID, DOCUMENT_ID, AUTHORISATION
+                )
+
+        mock_request.assert_not_called()
+
+    def test_without_authorisation_sends_no_request(self):
+        api_client = OpenAEV("http://url", "token", tenant_id=TENANT_ID)
+        for authorisation in (None, "", "  "):
+            with self.subTest(authorisation=authorisation):
+                with mock.patch("requests.Session.request") as mock_request:
+                    with self.assertRaises(exc.OpenAEVGetError):
+                        api_client.inject.resolve_attachment_document(
+                            INJECT_ID, DOCUMENT_ID, authorisation
+                        )
+
+                mock_request.assert_not_called()
+
+    def test_http_errors_raise_get_error(self):
+        for status_code in (403, 404):
+            with self.subTest(status_code=status_code):
+                with self.assertRaises(exc.OpenAEVGetError) as context:
+                    self._resolve(build_response(status_code, {"message": "no"}))
+                self.assertEqual(context.exception.response_code, status_code)
 
 
 if __name__ == "__main__":

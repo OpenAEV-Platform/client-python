@@ -1,3 +1,4 @@
+import warnings
 from typing import Any, Dict
 
 from pyoaev import exceptions as exc
@@ -14,6 +15,15 @@ class DocumentManager(RESTManager):
 
     @exc.on_http_error(exc.OpenAEVUpdateError)
     def download(self, document_id: str, **kwargs: Any) -> Dict[str, Any]:
+        """Deprecated: use ``inject.resolve_attachment_document`` with the
+        authorisation code of the inject. Will be removed.
+        """
+        warnings.warn(
+            "document.download is deprecated, use "
+            "inject.resolve_attachment_document instead",
+            DeprecationWarning,
+            stacklevel=3,
+        )
         path = f"{self.path}/" + document_id + "/file"
         result = self.openaev.http_get(path, **kwargs)
         return result
